@@ -35,7 +35,10 @@
     for (i = 0; i < sessionStorage.length; i++) { k = sessionStorage.key(i); if (k && k.indexOf('bajada') === 0) sesion[k] = sessionStorage.getItem(k); }
   } catch (e) { n = 0; }
   var enviada = false; try { enviada = !!ls.getItem(ENVIADA); } catch (e) { enviada = false; }
-  if (!n || enviada) { ir('?mudanza=1' + (/^#(parte|listo)=/.test(h) ? '' : h)); return; }
+  // Solo se pasa un # sencillo de la app vieja (#croquis, #calculos…). Nunca uno con datos: si esta página reenviara
+  // un #mudanza= ajeno, la app nueva lo tomaría como mudanza de aquí (le llega con nuestra dirección) y cualquiera
+  // podría meter trabajos con un enlace (seguridad/vulnerabilidades.md, V1).
+  if (!n || enviada) { ir('?mudanza=1' + (/^#(?!mudanza)[a-z-]{1,30}$/i.test(h) ? h : '')); return; }
 
   // se manda después del # (nunca sale del navegador), por partes si es mucho
   var texto = encodeURIComponent(JSON.stringify({ v: 1, local: local, sesion: sesion }));
