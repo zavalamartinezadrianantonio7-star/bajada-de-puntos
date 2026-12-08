@@ -29,10 +29,6 @@
   var h = location.hash || '', ls = null;
   try { ls = window.localStorage; } catch (e) { ls = null; }
 
-  // la app nueva ya recibió todo (js/ui/mudanza.js): se anota para no volver a mandarlo
-  var listo = /^#listo=([a-z0-9]+)$/i.exec(h);
-  if (listo) { try { ls.setItem(ENVIADA, listo[1]); } catch (e) { /* nada */ } ir('?mudanza=1'); return; }
-
   // lo que la app vieja guardó en este navegador (menos la contraseña del NTRIP: esa se vuelve a escribir)
   var local = {}, sesion = {}, n = 0, i, k;
   try {
@@ -53,6 +49,10 @@
   var h1 = 0xdeadbeef, h2 = 0x41c6ce57;   // huella corta de los datos (para no mezclar dos envíos)
   for (i = 0; i < texto.length; i++) { var c = texto.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
   var id = ((h1 >>> 0).toString(36) + (h2 >>> 0).toString(36));
+  // la app nueva ya recibió todo (js/ui/mudanza.js): se anota para no volver a mandarlo. Solo si trae la huella de ESTOS
+  // datos: un #listo= de un enlace ajeno dejaría sin mudanza a quien aún no se ha mudado (seguridad/vulnerabilidades.md, V19)
+  var listo = /^#listo=([a-z0-9]+)$/i.exec(h);
+  if (listo && listo[1] === id) { try { ls.setItem(ENVIADA, id); } catch (e) { /* nada */ } ir('?mudanza=1'); return; }
   var pedida = /^#parte=(\d+)$/.exec(h), cual = pedida ? +pedida[1] : 0;
   if (cual >= partes.length) cual = 0;
   ir('#mudanza=' + id + '.' + cual + '.' + partes.length + '.' + partes[cual]);
