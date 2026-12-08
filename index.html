@@ -19,8 +19,13 @@
   var MAX = 1500000;   // caracteres por vuelta (los navegadores aceptan direcciones de unos 2 millones)
   var ENVIADA = 'topopuntos-mudanza-enviada';
   function ir(resto) { location.replace(NUEVA + resto); }
-  var resto = location.pathname.replace(/^\/bajada-de-puntos\/?/, '');
-  if (resto !== '' && resto !== 'index.html') { ir(resto + location.search + location.hash); return; }   // un archivo suelto
+  // Solo se pasa un # sencillo de la app vieja (#croquis, #calculos…). Nunca uno con datos: si esta página reenviara
+  // un #mudanza= ajeno, la app nueva lo tomaría como mudanza de aquí (le llega con nuestra dirección) y cualquiera
+  // podría meter trabajos con un enlace (seguridad/vulnerabilidades.md, V1). Vale para TODO lo que se reenvía.
+  function sencillo(h) { return /^#(?!mudanza)[a-z-]{1,30}$/i.test(h || '') ? h : ''; }
+  // (también …/bajada-de-puntos// o ///: varias diagonales son la misma página)
+  var resto = location.pathname.replace(/^\/bajada-de-puntos\/*/, '');
+  if (resto !== '' && resto !== 'index.html') { ir(resto + location.search + sencillo(location.hash)); return; }   // un archivo suelto
   var h = location.hash || '', ls = null;
   try { ls = window.localStorage; } catch (e) { ls = null; }
 
@@ -35,10 +40,7 @@
     for (i = 0; i < sessionStorage.length; i++) { k = sessionStorage.key(i); if (k && k.indexOf('bajada') === 0) sesion[k] = sessionStorage.getItem(k); }
   } catch (e) { n = 0; }
   var enviada = false; try { enviada = !!ls.getItem(ENVIADA); } catch (e) { enviada = false; }
-  // Solo se pasa un # sencillo de la app vieja (#croquis, #calculos…). Nunca uno con datos: si esta página reenviara
-  // un #mudanza= ajeno, la app nueva lo tomaría como mudanza de aquí (le llega con nuestra dirección) y cualquiera
-  // podría meter trabajos con un enlace (seguridad/vulnerabilidades.md, V1).
-  if (!n || enviada) { ir('?mudanza=1' + (/^#(?!mudanza)[a-z-]{1,30}$/i.test(h) ? h : '')); return; }
+  if (!n || enviada) { ir('?mudanza=1' + sencillo(h)); return; }
 
   // se manda después del # (nunca sale del navegador), por partes si es mucho
   var texto = encodeURIComponent(JSON.stringify({ v: 1, local: local, sesion: sesion }));
